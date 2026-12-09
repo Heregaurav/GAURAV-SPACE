@@ -133,7 +133,7 @@ export const PLANET_DATA = {
         name: 'B.Tech in ECE',
         desc: 'Indian Institute of Information Technology Dharwad',
         tech: ['Electronics', 'Programming'],
-      
+
       },
       {
         name: 'Minor in Cybersecurity',
@@ -163,59 +163,69 @@ export const PLANET_DATA = {
         name: 'Dance Club Lead',
         desc: 'Led the team to multiple competition wins and organized college fest events.',
         tech: ['Leadership', 'Events'],
-        
+
       },
       {
         name: 'MLSA Technical Team',
         desc: 'Conducted workshops on web, cloud, and cybersecurity.',
         tech: ['Workshops', 'Cloud', 'Security'],
-        
+
       },
       {
         name: 'College Volleyball Team',
         desc: 'INTER-IIIT team member and junior state-level player.',
         tech: ['Teamwork', 'Sports'],
-        
+
       },
     ],
   },
 
+
+
   aiml: {
     title: 'AI / MACHINE LEARNING',
-    subtitle: 'Intelligent Systems & Applied ML',
+    subtitle: 'Intelligent Systems & Applied AI',
     color: '#ffffff',
-    icon: '✦',
+    icon: 'brain-circuit',
     description:
-      'Building intelligent systems with machine learning, natural language processing, and generative AI.',
+      'Building intelligent systems using machine learning, deep learning, generative AI, and autonomous AI agents to solve real-world problems.',
     skills: [
+      'Generative AI',
+      'LLMs',
+      'RAG',
+      'LangChain',
+      'LangGraph',
+      'Agentic AI',
+      'Deep Learning',
+      'Scikit-learn',
       'Isolation Forest',
       'Autoencoders',
-      'RoBERTa',
-      'NLP',
-      'Generative AI',
-      'Agentic AI',
+      'Anomaly Detection',
+      'Python',
     ],
     projects: [
       {
         name: 'Tracely AI',
-        desc: 'UEBA-based insider threat detection using machine learning.',
-        tech: ['Python', 'Isolation Forest', 'React'],
+        desc: 'UEBA-based insider threat detection using machine learning and anomaly detection.',
+        tech: ['Python', 'Scikit-learn', 'Isolation Forest', 'Autoencoders'],
         link: 'https://tracely-ai.vercel.app/',
       },
       {
         name: 'Guardian AI',
-        desc: 'AI-powered harmful content detection.',
-        tech: ['RoBERTa', 'Python', 'NLP'],
+        desc: 'AI-powered harmful content detection and classification using RoBERTa.',
+        tech: ['Python', 'RoBERTa', 'Transformers', 'React'],
         link: 'https://github.com/Heregaurav/Guardian-AI',
       },
       {
         name: 'Curiosity',
-        desc: 'AI-powered study assistant for creating personalized learning materials.',
-        tech: ['FastAPI', 'GenAI', 'Agentic AI'],
+        desc: 'Multimodal AI agent for curriculum generation and personalized learning experiences.',
+        tech: ['FastAPI', 'Generative AI', 'LLMs', 'Agentic AI'],
         link: 'https://lacuriosity.vercel.app/',
       },
     ],
   },
+
+
 };
 function SkillBar({ name, level, color, delay }) {
   const barRef = useRef();
@@ -345,8 +355,8 @@ export default function PlanetPanel({ planetIndex, onClose }) {
           flexShrink: 0,
           boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
         }}
-        onMouseEnter={e => { e.currentTarget.style.borderColor = data.color; e.currentTarget.style.color = data.color; }}
-        onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = data.color; e.currentTarget.style.color = data.color; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
         >✕</button>
       </div>
 
@@ -421,16 +431,16 @@ export default function PlanetPanel({ planetIndex, onClose }) {
             transition: 'all 0.3s ease',
             cursor: 'pointer',
           }}
-          onMouseEnter={e => {
-            e.currentTarget.style.background = `${data.color}12`;
-            e.currentTarget.style.borderColor = `${data.color}55`;
-            e.currentTarget.style.transform = 'translateX(4px)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.background = `${data.color}08`;
-            e.currentTarget.style.borderColor = `${data.color}22`;
-            e.currentTarget.style.transform = 'translateX(0)';
-          }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = `${data.color}12`;
+              e.currentTarget.style.borderColor = `${data.color}55`;
+              e.currentTarget.style.transform = 'translateX(4px)';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = `${data.color}08`;
+              e.currentTarget.style.borderColor = `${data.color}22`;
+              e.currentTarget.style.transform = 'translateX(0)';
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
               <span style={{ fontFamily: 'var(--font-display)', fontSize: isCompact ? '13px' : '12px', color: 'white', letterSpacing: '1px' }}>
