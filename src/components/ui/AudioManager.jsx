@@ -78,14 +78,10 @@ export default function AudioManager({ phase }) {
 
   return (
     <div
+      className="audio-manager"
       onMouseEnter={() => setShowVolume(true)}
       onMouseLeave={() => setShowVolume(false)}
       style={{
-        position: 'fixed',
-        bottom: '30px',
-        right: '30px',
-        zIndex: 1000,
-
         display: 'flex',
         alignItems: 'center',
 

@@ -6,8 +6,9 @@ import CustomCursor from './components/ui/CustomCursor';
 import AudioManager from './components/ui/AudioManager';
 import LandingUI from './components/ui/LandingUI';
 import LaunchSequence from './components/ui/LaunchSequence';
-import PlanetNav from './components/ui/PlanetNav';
+import PlanetNav, { NAV_ITEMS } from './components/ui/PlanetNav';
 import PlanetPanel from './components/ui/PlanetPanel';
+import FlightControls from './components/ui/FlightControls';
 
 import LandingScene from './scenes/LandingScene';
 import PlanetScene from './scenes/PlanetScene';
@@ -267,7 +268,7 @@ export default function App() {
       setActivePlanet(0);
       return;
     }
-    if (activePlanet < 4) {
+    if (activePlanet < NAV_ITEMS.length - 1) {
       persistAppState(phase, activePlanet + 1);
       setActivePlanet(activePlanet + 1);
     }
@@ -511,6 +512,7 @@ export default function App() {
               onRetreat={handleRetreat}
               compact={isCompactHud}
             />
+            <FlightControls />
             {activePlanet !== null && (
               <PlanetPanel
                 planetIndex={activePlanet}

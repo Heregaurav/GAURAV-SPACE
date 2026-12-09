@@ -39,9 +39,11 @@ export const PLANET_CONFIGS = {
     glowOpacity: 0.28,
     rotationSpeed: 0.007,
     modelScale: 1,
+    modelFile: '/cloud2.glb',
+    modelOnlyWhenActive: true,
   },
-  electronics: {
-    label: 'Electronics',
+  academics: {
+    label: 'Academics',
     body: 'Moon',
     radius: 2.0,
     atmosphere: '#aaaaaa',
@@ -50,6 +52,7 @@ export const PLANET_CONFIGS = {
     glowOpacity: 0.15,
     rotationSpeed: 0.001,
     modelScale: 1,
+    modelFile: '/electronics.glb',
   },
   leadership: {
     label: 'Leadership',
@@ -63,6 +66,18 @@ export const PLANET_CONFIGS = {
     modelScale: 1,
     hasRings: true,
   },
+  aiml: {
+    label: 'AI / ML',
+    body: 'Neptune',
+    radius: 2.0,
+    atmosphere: '#8b72ff',
+    glowColor: '#8055ff',
+    glowColor2: '#c4a8ff',
+    glowOpacity: 0.3,
+    rotationSpeed: 0.0035,
+    modelScale: 1,
+    modelFile: '/aiml.glb',
+  },
 };
 
 // Distance thresholds (world units) for swapping the real GLTF model out for a
@@ -72,8 +87,69 @@ const LOD_MEDIUM_DISTANCE = 220;
 const LOD_LOW_DISTANCE = 450;
 const LOD_CULL_DISTANCE = 1200;
 
-export default function Planet({ type, orbitRadius, orbitAngle, orbitY, orbitSpeed, index, active, anySelected, onClick, scale = 1 }) {
+function LoadedPlanetModel({ type, cfg, onClick, modelFile }) {
+  const gltf = useGLTF(modelFile || cfg.modelFile || `/${type}.glb`);
+
+  const loadedScene = useMemo(() => {
+    if (!gltf?.scene) return null;
+
+    const sceneClone = gltf.scene.clone();
+    sceneClone.updateMatrixWorld(true);
+
+    const box = new Box3().setFromObject(sceneClone);
+    const center = new Vector3();
+    box.getCenter(center);
+
+    const size = new Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z, 1);
+    const modelScale = (UNIFORM_PLANET_SIZE / maxDim) * (cfg.modelScale || 1);
+    sceneClone.scale.setScalar(modelScale);
+    sceneClone.position.sub(center.multiplyScalar(modelScale));
+    sceneClone.updateMatrixWorld(true);
+
+    sceneClone.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.raycast = () => null;
+      }
+    });
+
+    return sceneClone;
+  }, [gltf, cfg.modelScale]);
+
+  return (
+    <>
+      {loadedScene && <primitive object={loadedScene} />}
+      <mesh
+        onClick={(e) => { e.stopPropagation(); onClick(); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      >
+        <sphereGeometry args={[cfg.radius * 1.35, 24, 24]} />
+        <meshBasicMaterial transparent opacity={0} />
+      </mesh>
+    </>
+  );
+}
+
+export default function Planet({
+  type,
+  orbitRadius,
+  orbitAngle,
+  orbitY,
+  orbitSpeed,
+  index,
+  active,
+  anySelected,
+  onClick,
+  scale = 1,
+  modelFile,
+  modelOnlyWhenActive,
+}) {
   const cfg = PLANET_CONFIGS[type] || PLANET_CONFIGS.webdev;
+  const onlyShowModelWhenActive = modelOnlyWhenActive ?? cfg.modelOnlyWhenActive;
 
   const groupRef = useRef();
   const highRef = useRef();
@@ -84,43 +160,6 @@ export default function Planet({ type, orbitRadius, orbitAngle, orbitY, orbitSpe
   const glow2Ref = useRef();
   const activeRingRef = useRef();
   const { camera } = useThree();
-
-  const gltf = useGLTF(`/${type}.glb`);
-  const loadedScene = useMemo(() => {
-    if (!gltf?.scene) return null;
-
-    const sceneClone = gltf.scene.clone();
-    sceneClone.updateMatrixWorld(true);
-
-    const box = new Box3().setFromObject(sceneClone);
-    const center = new Vector3();
-    box.getCenter(center);
-    sceneClone.position.sub(center);
-
-    const size = new Vector3();
-    box.getSize(size);
-    const maxDim = Math.max(size.x, size.y, size.z, 1);
-    const normalizedScale = UNIFORM_PLANET_SIZE / maxDim;
-    sceneClone.scale.setScalar(normalizedScale * (cfg.modelScale || 1));
-    sceneClone.updateMatrixWorld(true);
-
-    sceneClone.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-        // This is the actual fix for the hover freeze: without this, the
-        // raycaster tests every triangle of the imported model on every
-        // pointer move. The invisible proxy sphere below is what should be
-        // handling hit-testing instead — it's cheap and roughly matches the
-        // model's silhouette. Planets with heavier geometry (e.g. Mars
-        // terrain, Saturn's rings) were hitching worse simply because the
-        // raycaster had more triangles to test against.
-        child.raycast = () => null;
-      }
-    });
-
-    return sceneClone;
-  }, [gltf, cfg.modelScale]);
 
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
@@ -157,7 +196,9 @@ export default function Planet({ type, orbitRadius, orbitAngle, orbitY, orbitSpe
       // Real LOD switching now — previously high was forced visible=true
       // regardless of distance, so every planet always rendered full detail
       // (shadows included) no matter how far away it was.
-      const showHigh = cameraDistance <= LOD_MEDIUM_DISTANCE;
+      const showHigh = onlyShowModelWhenActive
+        ? active
+        : cameraDistance <= LOD_MEDIUM_DISTANCE;
       const showMedium = !showHigh && cameraDistance <= LOD_LOW_DISTANCE;
       const showLow = !showHigh && !showMedium;
 
@@ -173,37 +214,41 @@ export default function Planet({ type, orbitRadius, orbitAngle, orbitY, orbitSpe
     <group>
       <group ref={groupRef}>
         <group ref={highRef}>
-          {loadedScene ? (
-            <group ref={modelRef}>
-              <primitive object={loadedScene} />
-              {/* This proxy sphere is now the ONLY thing that's clickable/hoverable —
-                  cheap 24x24 sphere instead of the full model geometry. */}
+          <group ref={modelRef}>
+            {cfg.model === false ? (
               <mesh
-                position={[0, 0, 0]}
                 onClick={(e) => { e.stopPropagation(); onClick(); }}
                 onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
                 onPointerOut={() => { document.body.style.cursor = 'auto'; }}
               >
-                <sphereGeometry args={[cfg.radius * 1.35, 24, 24]} />
-                <meshBasicMaterial transparent opacity={0} />
-              </mesh>
-              <mesh
-                ref={activeRingRef}
-                visible={active}
-                scale={[1.06, 1.06, 1.06]}
-                raycast={() => null}
-              >
-                <sphereGeometry args={[UNIFORM_PLANET_SIZE * 0.52, 32, 32]} />
-                <meshBasicMaterial
-                  color="#ffffff"
-                  transparent
-                  opacity={0.05}
-                  side={THREE.BackSide}
-                  depthWrite={false}
+                <sphereGeometry args={[UNIFORM_PLANET_SIZE * 0.5, 32, 32]} />
+                <meshStandardMaterial
+                  color={cfg.atmosphere}
+                  emissive={cfg.glowColor}
+                  emissiveIntensity={0.35}
+                  roughness={0.55}
+                  metalness={0.2}
                 />
               </mesh>
-            </group>
-          ) : null}
+            ) : (
+              <LoadedPlanetModel type={type} cfg={cfg} onClick={onClick} modelFile={modelFile} />
+            )}
+          </group>
+          <mesh
+            ref={activeRingRef}
+            visible={active}
+            scale={[1.06, 1.06, 1.06]}
+            raycast={() => null}
+          >
+            <sphereGeometry args={[UNIFORM_PLANET_SIZE * 0.52, 32, 32]} />
+            <meshBasicMaterial
+              color="#ffffff"
+              transparent
+              opacity={0.05}
+              side={THREE.BackSide}
+              depthWrite={false}
+            />
+          </mesh>
         </group>
 
         <group ref={mediumRef} visible={false}>
@@ -227,30 +272,28 @@ export default function Planet({ type, orbitRadius, orbitAngle, orbitY, orbitSpe
             <meshBasicMaterial color={cfg.atmosphere} transparent opacity={0.45} />
           </mesh>
         </group>
+
+        {cfg.model === false && (
+          <group>
+            <mesh ref={glow2Ref} raycast={() => null}>
+              <sphereGeometry args={[UNIFORM_PLANET_SIZE * 0.62, 16, 16]} />
+              <meshBasicMaterial color={cfg.glowColor2} transparent opacity={0.08} side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} />
+            </mesh>
+            <mesh ref={glow1Ref} raycast={() => null}>
+              <sphereGeometry args={[UNIFORM_PLANET_SIZE * 0.56, 24, 24]} />
+              <meshBasicMaterial color={cfg.atmosphere} transparent opacity={cfg.glowOpacity} side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} />
+            </mesh>
+            {active && (
+              <mesh raycast={() => null} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[UNIFORM_PLANET_SIZE * 0.75, UNIFORM_PLANET_SIZE * 0.79, 64]} />
+                <meshBasicMaterial color={cfg.glowColor2} transparent opacity={0.7} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
+              </mesh>
+            )}
+          </group>
+        )}
+
+        <pointLight raycast={() => null} color={cfg.glowColor} intensity={active ? 2.5 : 0.1} distance={cfg.radius * 10} />
       </group>
-
-      {!loadedScene && (
-        <mesh ref={glow2Ref} raycast={() => null}>
-          <sphereGeometry args={[cfg.radius * 1.45, 16, 16]} />
-          <meshBasicMaterial color={cfg.glowColor2} transparent opacity={0.08} side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
-      )}
-
-      {!loadedScene && (
-        <mesh ref={glow1Ref} raycast={() => null}>
-          <sphereGeometry args={[cfg.radius * 1.14, 24, 24]} />
-          <meshBasicMaterial color={cfg.atmosphere} transparent opacity={cfg.glowOpacity} side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
-      )}
-
-      {active && !loadedScene && (
-        <mesh raycast={() => null} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[cfg.radius * 1.5, cfg.radius * 1.58, 64]} />
-          <meshBasicMaterial color={cfg.glowColor2} transparent opacity={0.7} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
-      )}
-
-      <pointLight raycast={() => null} color={cfg.glowColor} intensity={active ? 2.5 : 0.1} distance={cfg.radius * 10} />
     </group>
   );
 }

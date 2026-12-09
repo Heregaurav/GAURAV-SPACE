@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import { PLANET_ORDER } from '../planets/planetTypes';
 
 export const PLANET_DATA = {
   webdev: {
@@ -178,6 +179,43 @@ export const PLANET_DATA = {
       },
     ],
   },
+
+  aiml: {
+    title: 'AI / MACHINE LEARNING',
+    subtitle: 'Intelligent Systems & Applied ML',
+    color: '#ffffff',
+    icon: '✦',
+    description:
+      'Building intelligent systems with machine learning, natural language processing, and generative AI.',
+    skills: [
+      'Isolation Forest',
+      'Autoencoders',
+      'RoBERTa',
+      'NLP',
+      'Generative AI',
+      'Agentic AI',
+    ],
+    projects: [
+      {
+        name: 'Tracely AI',
+        desc: 'UEBA-based insider threat detection using machine learning.',
+        tech: ['Python', 'Isolation Forest', 'React'],
+        link: 'https://tracely-ai.vercel.app/',
+      },
+      {
+        name: 'Guardian AI',
+        desc: 'AI-powered harmful content detection.',
+        tech: ['RoBERTa', 'Python', 'NLP'],
+        link: 'https://github.com/Heregaurav/Guardian-AI',
+      },
+      {
+        name: 'Curiosity',
+        desc: 'AI-powered study assistant for creating personalized learning materials.',
+        tech: ['FastAPI', 'GenAI', 'Agentic AI'],
+        link: 'https://lacuriosity.vercel.app/',
+      },
+    ],
+  },
 };
 function SkillBar({ name, level, color, delay }) {
   const barRef = useRef();
@@ -223,8 +261,7 @@ export default function PlanetPanel({ planetIndex, onClose }) {
   const [isCompact, setIsCompact] = useState(() => (
     typeof window !== 'undefined' ? window.innerWidth <= 720 : false
   ));
-  const types = ['webdev', 'cybersec', 'cloud', 'academics', 'leadership'];
-  const type = types[planetIndex];
+  const type = PLANET_ORDER[planetIndex];
   const data = PLANET_DATA[type] || PLANET_DATA.webdev;
 
   useEffect(() => {
@@ -260,7 +297,7 @@ export default function PlanetPanel({ planetIndex, onClose }) {
       top: isCompact ? 'auto' : '50%',
       bottom: isCompact ? '88px' : 'auto',
       transform: isCompact ? 'translateX(-50%)' : 'translateY(-50%)',
-      width: isCompact ? 'calc(100vw - 16px)' : 'min(420px, 92vw)',
+      width: isCompact ? 'calc(100vw - 16px)' : 'min(450px, 92vw)',
       maxHeight: isCompact ? 'calc(100vh - 180px)' : '88vh',
       overflowY: 'auto',
       background: isCompact ? 'rgba(8, 12, 24, 0.92)' : 'rgba(8, 12, 24, 0.78)',

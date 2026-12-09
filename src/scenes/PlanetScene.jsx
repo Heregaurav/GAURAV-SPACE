@@ -2,31 +2,23 @@ import { useRef, useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, PerspectiveCamera } from '@react-three/drei';
 import { gsap } from 'gsap';
-import { Vector3, Euler, MathUtils } from 'three';
+import { Vector3, Euler } from 'three';
 
 import StarField from '../components/effects/StarField';
 import Nebula from '../components/effects/Nebula';
 import Planet, { PLANET_CONFIGS } from '../components/planets/Planet';
+import { PLANET_ORDER } from '../components/planets/planetTypes';
 import Spaceship from '../components/spaceship/Spaceship';
 import backgroundModelUrl from '../components/effects/background.glb?url';
 
 useGLTF.preload(backgroundModelUrl);
 
 // ---------- constants (unchanged) ----------
-const PLANET_TYPES = ['webdev', 'cybersec', 'cloud', 'electronics', 'leadership'];
-const MIN_ORBIT_RADIUS = 30;
-const MAX_ORBIT_RADIUS = 100;
-const ORBIT_VERTICAL_SPREAD = 1.2;
-const SINGLE_RING_VARIATION = 2.0;
-
-// Rebalanced: webdev was sitting right on the ship's spawn axis (angle 0, radius 30,
-// z=0) and electronics was cramped against leadership on the far side of the ring.
-// Angles are now offset by +26° and radius has a small per-planet jitter so the ring
-// reads as a real orbit instead of a flat pentagon. Heights unchanged in spirit, just
-// re-ordered to match.
-const ORBIT_ANGLE_OFFSET = Math.PI * (26 / 180); // shifts the whole ring off the spawn axis
-const ORBIT_RADIUS_JITTER = [0, 6, -4, 10, -6];   // per-planet radius nudge (webdev..leadership)
-const ORBIT_HEIGHTS = [0.9, -0.4, 0.7, -0.5, 0.4];
+const MIN_ORBIT_RADIUS = 45;
+const MAX_ORBIT_RADIUS = 225;
+const MIN_ORBIT_RADIAL_GAP = 22;
+const ORBIT_HEIGHT_RANGE = 24;
+const MIN_PLANET_SPACING = 45;
 
 const WIDE_CAM = { x: 0, y: 18, z: 220 };
 const WIDE_LOOK = { x: 0, y: 1.8, z: -90 };
@@ -66,7 +58,7 @@ function getOrbitPosition(planet, time = 0, target = new Vector3()) {
   const angle = planet.angle + planet.orbitSpeed * time;
   const x = planet.radius * Math.cos(angle);
   const z = planet.radius * Math.sin(angle);
-  const y = Math.max(-1.8, Math.min(1.8, planet.y + Math.sin(time * 0.35 + planet.index) * 0.45));
+  const y = planet.y + Math.sin(time * 0.45 + planet.index) * 0.6;
   return target.set(x, y, z);
 }
 
@@ -91,7 +83,7 @@ export default function PlanetScene({
   activePlanet,
   onSelectPlanet,
   onZoomOut,
-  onReady = () => {}
+  onReady = () => {},
 }) {
 
   const camRef = useRef();
@@ -113,6 +105,7 @@ export default function PlanetScene({
   const prevShipPos = useRef({ x: 0, y: -0.2, z: 4 });
 
   const pressedKeys = useRef(new Set());
+  const engineThrustRef = useRef(false);
   const manualControlActive = useRef(false);
   const lastAutoSelected = useRef(null);
   // hysteresis bookkeeping for auto-select
@@ -144,18 +137,62 @@ export default function PlanetScene({
   }).current;
 
   const planetOrbitData = useMemo(() => {
-    return PLANET_TYPES.map((type, index) => ({
-      type,
-      index,
-      radius: MathUtils.lerp(
-        MIN_ORBIT_RADIUS,
-        MAX_ORBIT_RADIUS,
-        index / Math.max(PLANET_TYPES.length - 1, 1)
-      ) + (ORBIT_RADIUS_JITTER[index] ?? 0),
-      angle: ORBIT_ANGLE_OFFSET + index * (Math.PI * 2 / PLANET_TYPES.length),
-      y: ORBIT_HEIGHTS[index] ?? (index % 2 ? 0.8 : -0.8),
-      orbitSpeed: 0.012 + index * 0.0035,
-    }));
+    const availableRadiusRange =
+      MAX_ORBIT_RADIUS - MIN_ORBIT_RADIUS - MIN_ORBIT_RADIAL_GAP * (PLANET_ORDER.length - 1);
+    const radiusSlots = Array.from(
+      { length: PLANET_ORDER.length },
+      () => Math.random() * availableRadiusRange
+    );
+    radiusSlots.sort((a, b) => a - b);
+    for (let index = 0; index < radiusSlots.length; index++) {
+      radiusSlots[index] += MIN_ORBIT_RADIUS + index * MIN_ORBIT_RADIAL_GAP;
+    }
+
+    for (let index = radiusSlots.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [radiusSlots[index], radiusSlots[swapIndex]] = [radiusSlots[swapIndex], radiusSlots[index]];
+    }
+
+    const placedPositions = [];
+
+    return PLANET_ORDER.map((type, index) => {
+      const radius = radiusSlots[index];
+      let placement;
+
+      for (let attempt = 0; attempt < 1000; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const y = (Math.random() * 2 - 1) * ORBIT_HEIGHT_RANGE;
+        const position = {
+          x: radius * Math.cos(angle),
+          y,
+          z: radius * Math.sin(angle),
+        };
+        const isSpaced = placedPositions.every((placed) =>
+          Math.hypot(position.x - placed.x, position.y - placed.y, position.z - placed.z)
+            >= MIN_PLANET_SPACING
+        );
+
+        if (isSpaced) {
+          placement = { angle, y, position };
+          break;
+        }
+      }
+
+      if (!placement) {
+        throw new Error(`Could not find a spaced orbit position for planet "${type}".`);
+      }
+
+      placedPositions.push(placement.position);
+
+      return {
+        type,
+        index,
+        radius,
+        angle: placement.angle,
+        y: placement.y,
+        orbitSpeed: 0.012 + index * 0.0035,
+      };
+    });
   }, []);
   const rotationActive = useRef(false);
   const prevMouse = useRef({ x: 0, y: 0 });
@@ -214,12 +251,16 @@ export default function PlanetScene({
       }
 
       pressedKeys.current.add(action);
+      engineThrustRef.current =
+        pressedKeys.current.has('forward') || pressedKeys.current.has('back');
     };
 
     const handleKeyUp = (e) => {
       const action = KEY_MAP[e.code];
       if (!action) return;
       pressedKeys.current.delete(action);
+      engineThrustRef.current =
+        pressedKeys.current.has('forward') || pressedKeys.current.has('back');
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -319,6 +360,7 @@ export default function PlanetScene({
     const baseSpeed = FLIGHT_SPEED * (delta * 60);
     const boostFactor = keys.has('boost') ? 1.8 : 1;
     const thrust = baseSpeed * boostFactor;
+    engineThrustRef.current = keys.has('forward') || keys.has('back');
 
     shipEuler.set(shipRotation.current.pitch, shipRotation.current.yaw, 0);
     scratch.forward.set(0, 0, -1).applyEuler(shipEuler);
@@ -467,6 +509,7 @@ export default function PlanetScene({
           position={[0, 0, 0]}
           rotation={[0.1, Math.PI, 0.05]}
           scale={0.7}
+          thrustingRef={engineThrustRef}
         />
       </group>
     </group>

@@ -6,40 +6,31 @@ import {
   ServerCog,
   Microchip,
   UsersRound,
+  Bot,
 } from 'lucide-react';
+import { PLANET_ORDER } from '../planets/planetTypes';
 
-export const NAV_ITEMS = [
-  {
-    id: 0,
-    label: 'WEB.DEV',
-    icon: Code2,
+const NAV_ITEMS_BY_PLANET = {
+  webdev: { label: 'WEB.DEV', icon: Code2, color: '#ffffff' },
+  cybersec: { label: 'CYBER.SEC', icon: ShieldCheck, color: '#ffffff' },
+  cloud: { label: 'DEVOPS', icon: ServerCog, color: '#ffffff' },
+  academics: { label: 'ACADEMICS', icon: Microchip, color: '#ffffff' },
+  leadership: { label: 'LEADERSHIP', icon: UsersRound, color: '#ffffff' },
+  aiml: {
+    label: 'AI / ML',
+    icon: Bot,
     color: '#ffffff',
+
+    activeBackground: 'transparent',
+    hoverBackground: 'transparent',
+    iconBackground: 'transparent',
   },
-  {
-    id: 1,
-    label: 'CYBER.SEC',
-    icon: ShieldCheck,
-    color: '#ffffff',
-  },
-  {
-    id: 2,
-    label: 'DEVOPS',
-    icon: ServerCog,
-    color: '#ffffff',
-  },
-  {
-    id: 3,
-    label: 'ACADEMICS',
-    icon: Microchip,
-    color: '#ffffff',
-  },
-  {
-    id: 4,
-    label: 'LEADERSHIP',
-    icon: UsersRound,
-    color: '#ffffff',
-  },
-];
+};
+
+export const NAV_ITEMS = PLANET_ORDER.map((type, id) => ({
+  id,
+  ...NAV_ITEMS_BY_PLANET[type],
+}));
 
 export default function PlanetNav({ activePlanet, onSelect, onPrev, onNext, onRetreat, compact = false }) {
   const containerRef = useRef();
@@ -131,89 +122,89 @@ export default function PlanetNav({ activePlanet, onSelect, onPrev, onNext, onRe
     <div ref={containerRef} className="planet-nav-container" style={containerStyle}>
       <div className="planet-nav-grid" style={gridStyle}>
         {NAV_ITEMS.map((item) => {
-  const Icon = item.icon;
+          const Icon = item.icon;
 
-  return (
-    <button
-      key={item.id}
-      onClick={() => onSelect(activePlanet === item.id ? null : item.id)}
-      style={{
-        display: 'flex',
-        flexDirection: compact ? 'row' : 'column',
-        alignItems: 'center',
-        justifyContent: compact ? 'flex-start' : 'center',
-        gap: compact ? '8px' : '6px',
-        padding: compact ? '10px 12px' : (isCompact ? '10px 8px' : '12px 10px'),
-        borderRadius: compact ? '14px' : (isCompact ? '14px' : '18px'),
-        minWidth: compact ? '92px' : 'auto',
-        flex: compact ? '0 0 auto' : 'unset',
-        border:
-          activePlanet === item.id
-            ? `1px solid ${item.color}`
-            : '1px solid transparent',
-        background:
-          activePlanet === item.id
-            ? `${item.color}18`
-            : 'rgba(255,255,255,0.04)',
-        cursor: 'pointer',
-        transition: 'all 0.25s ease',
-        color:
-          activePlanet === item.id
-            ? item.color
-            : 'rgba(255,255,255,0.75)',
-      }}
-      onMouseEnter={(e) => {
-        if (activePlanet !== item.id) {
-          e.currentTarget.style.background = `${item.color}12`;
-          e.currentTarget.style.borderColor = `${item.color}33`;
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (activePlanet !== item.id) {
-          e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
-          e.currentTarget.style.borderColor = 'transparent';
-        }
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: compact ? 24 : (isCompact ? 30 : 34),
-          height: compact ? 24 : (isCompact ? 30 : 34),
-          borderRadius: '50%',
-          background: `${item.color}15`,
-        }}
-      >
-        <Icon
-          size={compact ? 14 : (isCompact ? 16 : 18)}
-          color={item.color}
-          strokeWidth={2}
-        />
-      </div>
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelect(activePlanet === item.id ? null : item.id)}
+              style={{
+                display: 'flex',
+                flexDirection: compact ? 'row' : 'column',
+                alignItems: 'center',
+                justifyContent: compact ? 'flex-start' : 'center',
+                gap: compact ? '8px' : '6px',
+                padding: compact ? '10px 12px' : (isCompact ? '10px 8px' : '12px 10px'),
+                borderRadius: compact ? '14px' : (isCompact ? '14px' : '18px'),
+                minWidth: compact ? '92px' : 'auto',
+                flex: compact ? '0 0 auto' : 'unset',
+                border:
+                  activePlanet === item.id
+                    ? `1px solid ${item.color}`
+                    : '1px solid transparent',
+                background:
+                  activePlanet === item.id
+                    ? (item.activeBackground ?? `${item.color}18`)
+                    : (item.background ?? 'rgba(255,255,255,0.04)'),
+                cursor: 'pointer',
+                transition: 'all 0.25s ease',
+                color:
+                  activePlanet === item.id
+                    ? item.color
+                    : 'rgba(255,255,255,0.75)',
+              }}
+              onMouseEnter={(e) => {
+                if (activePlanet !== item.id) {
+                  e.currentTarget.style.background = item.hoverBackground ?? `${item.color}12`;
+                  e.currentTarget.style.borderColor = `${item.color}33`;
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activePlanet !== item.id) {
+                  e.currentTarget.style.background = item.background ?? 'rgba(255,255,255,0.04)';
+                  e.currentTarget.style.borderColor = 'transparent';
+                }
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: compact ? 24 : (isCompact ? 30 : 34),
+                  height: compact ? 24 : (isCompact ? 30 : 34),
+                  borderRadius: '50%',
+                  background: item.iconBackground ?? `${item.color}15`,
+                }}
+              >
+                <Icon
+                  size={compact ? 14 : (isCompact ? 16 : 18)}
+                  color={item.color}
+                  strokeWidth={2}
+                />
+              </div>
 
-      <span
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: compact ? '8.5px' : (isCompact ? '9px' : '10px'),
-          letterSpacing: compact ? '1px' : '1.4px',
-          textTransform: 'uppercase',
-          textAlign: compact ? 'left' : 'center',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          flex: compact ? 1 : 'unset',
-          minWidth: 0,
-        }}
-      >
-        {item.label}
-      </span>
-    </button>
-  );
-})}
- 
-   
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: compact ? '8.5px' : (isCompact ? '9px' : '10px'),
+                  letterSpacing: compact ? '1px' : '1.4px',
+                  textTransform: 'uppercase',
+                  textAlign: compact ? 'left' : 'center',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  flex: compact ? 1 : 'unset',
+                  minWidth: 0,
+                }}
+              >
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+
+
       </div>
 
       <div className="planet-nav-controls" style={controlRowStyle}>

@@ -121,7 +121,17 @@ export default function LandingScene({ onLaunch }) {
         {/* a large planet continuation that exists below the hero so the About
           content scrolls 'through' the same world instead of starting on a
           separate plane */}
-        <Planet type="cloud" orbitRadius={0} orbitAngle={0} orbitY={-28} orbitSpeed={0} index={0} scale={7} />
+        <Planet
+          type="cloud"
+          orbitRadius={0}
+          orbitAngle={0}
+          orbitY={-28}
+          orbitSpeed={0}
+          index={0}
+          scale={7}
+          modelFile="/cloud.glb"
+          modelOnlyWhenActive={false}
+        />
 
       {/* ── LIGHTING ── */}
       <ambientLight intensity={0.35} color="#cce0ff" />

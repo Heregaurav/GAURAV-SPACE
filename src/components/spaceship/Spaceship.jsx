@@ -9,7 +9,7 @@ import spaceshipModelUrl from './spaceship.glb?url';
 /* ─────────────────────────────────────────────
    ENGINE EXHAUST VFX
 ───────────────────────────────────────────── */
-function EngineFire({ position, scale = 1, launching = false }) {
+function EngineFire({ position, scale = 1, launching = false, thrustingRef }) {
   const coreRef   = useRef();
   const midRef    = useRef();
   const outerRef  = useRef();
@@ -17,15 +17,37 @@ function EngineFire({ position, scale = 1, launching = false }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    const flicker  = 0.85 + Math.sin(t * 30 + Math.random() * 0.5) * 0.15;
+    const thrusting = thrustingRef?.current ?? false;
+    const flicker  = 0.85 + Math.sin(t * (thrusting ? 52 : 30) + Math.random() * 0.5) * 0.15;
     const breathe  = 0.9  + Math.sin(t * 3) * 0.1;
-    const launchMult = launching ? 2.2 : 1;
+    const launchMult = launching ? 2.2 : thrusting ? 5.5 : 1;
+    const flameLength = thrusting ? 2.4 : 1;
 
-    if (coreRef.current)  coreRef.current.scale.setScalar(flicker * scale * launchMult);
-    if (midRef.current)   midRef.current.scale.setScalar(breathe * scale * launchMult * 0.95);
-    if (outerRef.current) outerRef.current.scale.setScalar(breathe * scale * launchMult * 0.88);
+    if (coreRef.current) {
+      coreRef.current.scale.set(
+        flicker * scale * launchMult,
+        flicker * scale * launchMult * flameLength,
+        flicker * scale * launchMult
+      );
+    }
+    if (midRef.current) {
+      midRef.current.scale.set(
+        breathe * scale * launchMult * 0.95,
+        breathe * scale * launchMult * 0.95 * flameLength,
+        breathe * scale * launchMult * 0.95
+      );
+    }
+    if (outerRef.current) {
+      outerRef.current.scale.set(
+        breathe * scale * launchMult * 0.88,
+        breathe * scale * launchMult * 0.88 * flameLength,
+        breathe * scale * launchMult * 0.88
+      );
+    }
     if (glowRef.current) {
-      glowRef.current.material.opacity = (0.12 + Math.sin(t * 8) * 0.06) * (launching ? 1.4 : 1);
+      const glowMultiplier = launching ? 1.4 : thrusting ? 3 : 1;
+      glowRef.current.scale.setScalar(thrusting ? 2.4 : 1);
+      glowRef.current.material.opacity = (0.12 + Math.sin(t * 8) * 0.06) * glowMultiplier;
     }
   });
 
@@ -76,6 +98,7 @@ export default function Spaceship({
   position = [0, 0, 0],
   rotation = [0, 0, 0],
   launching = false,
+  thrustingRef,
   scale = 1,
 }) {
   const shipRef = useRef();
@@ -129,11 +152,11 @@ export default function Spaceship({
 
       {/* ── 2. ORIGINAL VFX ATTACHED TO THE BLENDER MODEL ── */}
       <group position={[-0.11, -0.62, 0]}>
-        <EngineFire position={[0, -0.19, 0]} scale={launching ? 2.4 : 1} launching={launching} />
+        <EngineFire position={[0, -0.19, 0]} scale={launching ? 2.4 : 1} launching={launching} thrustingRef={thrustingRef} />
       </group>
 
       <group position={[0.11, -0.62, 0]}>
-        <EngineFire position={[0, -0.19, 0]} scale={launching ? 2.4 : 1} launching={launching} />
+        <EngineFire position={[0, -0.19, 0]} scale={launching ? 2.4 : 1} launching={launching} thrustingRef={thrustingRef} />
       </group>
 
       {/* ── nose/facing indicator ── */}
